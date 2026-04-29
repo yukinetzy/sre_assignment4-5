@@ -1,0 +1,12 @@
+﻿global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: 'services'
+    static_configs:
+      - targets:
+          - 'auth-service:8000'
+          - 'product-service:8000'
+          - 'user-service:8000'
+          - 'order-service:8000'
+          - 'prometheus:9090'
