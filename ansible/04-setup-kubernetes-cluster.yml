@@ -1,0 +1,51 @@
+---
+- name: Initialize Kubernetes Master
+  hosts: k8s_masters
+  become: yes
+  tasks:
+    - name: Initialize Kubernetes cluster
+      shell: kubeadm init --pod-network-cidr=10.244.0.0/16
+      register: kubeadm_init
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
+    - name: Create .kube directory
+      file:
+        path: "/home/{{ ansible_user }}/.kube"
+        state: directory
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+      when: ansible_user is defined
+
+    - name: Copy kubeconfig to user
+      copy:
+        src: /etc/kubernetes/admin.conf
+        dest: "/home/{{ ansible_user }}/.kube/config"
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+        remote_src: yes
+      when: ansible_user is defined
+
+    - name: Install Flannel CNI
+      shell: kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/master/Documentation/kube-flannel.yml
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+      when: ansible_user is defined
+
+    - name: Get join command
+      shell: kubeadm token create --print-join-command
+      register: kubernetes_join_command
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
+    - name: Set join command fact
+      set_fact:
+        k8s_join_command: "{{ kubernetes_join_command.stdout }}"
+
+- name: Join Kubernetes Workers
+  hosts: k8s_workers
+  become: yes
+  tasks:
+    - name: Join Kubernetes cluster
+      shell: "{{ hostvars[groups['k8s_masters'][0]]['k8s_join_command'] }}"
+      when: k8s_join_command is defined

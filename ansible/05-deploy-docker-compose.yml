@@ -1,0 +1,26 @@
+---
+- name: Deploy Docker Compose Stack
+  hosts: swarm_managers
+  tasks:
+    - name: Copy docker-compose file
+      copy:
+        src: ../docker-compose.yml
+        dest: /tmp/docker-compose.yml
+
+    - name: Deploy stack to Docker Swarm
+      docker_stack:
+        name: sre-app
+        compose: /tmp/docker-compose.yml
+        state: present
+
+    - name: Wait for services to be running
+      pause:
+        seconds: 10
+
+    - name: Verify services are running
+      shell: docker service ls
+      register: service_status
+
+    - name: Display service status
+      debug:
+        msg: "{{ service_status.stdout }}"

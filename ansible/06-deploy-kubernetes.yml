@@ -1,0 +1,35 @@
+---
+- name: Deploy to Kubernetes
+  hosts: k8s_masters
+  tasks:
+    - name: Create namespace and deploy manifests
+      shell: kubectl apply -f {{ item }}
+      loop:
+        - /tmp/k8s/01-namespace-and-configmaps.yml
+        - /tmp/k8s/02-postgres.yml
+        - /tmp/k8s/03-auth-service.yml
+        - /tmp/k8s/04-product-service.yml
+        - /tmp/k8s/05-user-service.yml
+        - /tmp/k8s/06-chat-service.yml
+        - /tmp/k8s/07-payment-service.yml
+        - /tmp/k8s/08-order-service.yml
+        - /tmp/k8s/09-prometheus.yml
+        - /tmp/k8s/10-grafana.yml
+        - /tmp/k8s/11-nginx.yml
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Wait for deployments to be ready
+      shell: kubectl wait --for=condition=available --timeout=300s deployment --all -n sre-microservices
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Get deployment status
+      shell: kubectl get deployments -n sre-microservices
+      register: deployment_status
+      environment:
+        KUBECONFIG: "/home/{{ ansible_user }}/.kube/config"
+
+    - name: Display deployment status
+      debug:
+        msg: "{{ deployment_status.stdout }}"

@@ -1,0 +1,37 @@
+---
+- name: Setup Monitoring
+  hosts: all
+  tasks:
+    - name: Ensure monitoring directories exist
+      file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - /opt/monitoring
+        - /opt/monitoring/prometheus
+        - /opt/monitoring/grafana
+
+    - name: Copy Prometheus config
+      copy:
+        src: ../monitoring/prometheus.yml
+        dest: /opt/monitoring/prometheus/prometheus.yml
+
+    - name: Copy Alert rules
+      copy:
+        src: ../monitoring/alert_rules.yml
+        dest: /opt/monitoring/prometheus/alert_rules.yml
+
+    - name: Set permissions
+      file:
+        path: /opt/monitoring
+        state: directory
+        recurse: yes
+        mode: "0755"
+
+    - name: Verify Prometheus config
+      shell: docker run --rm -v /opt/monitoring/prometheus:/etc/prometheus prom/prometheus --config.file=/etc/prometheus/prometheus.yml --dry-run
+      ignore_errors: yes
+
+    - name: Display monitoring setup complete
+      debug:
+        msg: "Monitoring setup complete. Prometheus config: /opt/monitoring/prometheus/prometheus.yml"

@@ -4,4 +4,8 @@
 terraform.tfvars
 .env
 __pycache__/
-*.exe
+*.exe\
+PROJECT-COMPLETION-SUMMARY.md
+GRAFANA_METRICS_GUIDE.md
+FILES-INDEX.md
+README.md

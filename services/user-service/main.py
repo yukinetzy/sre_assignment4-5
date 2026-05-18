@@ -14,6 +14,10 @@ def profile():
     REQUESTS.inc()
     return {"id": 1, "name": "Demo User", "role": "user"}
 
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+
 @app.get("/metrics")
 def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
